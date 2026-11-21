@@ -6,6 +6,7 @@ __pycache__/
 data/raw/*
 data/processed/*
 database/*.db
+*.sqlite
 assets/demo.gif
 # Local dataset preparation outputs
 reports/phase_2/validation_examples/
