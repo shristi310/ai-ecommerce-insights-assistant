@@ -193,3 +193,9 @@ This checkpoint is a local demonstration.
 Do not expose the application publicly without separately reviewing
 authentication, authorization, privacy, rate limits, API costs,
 logging, and deployment security.
+
+## Known issue
+
+scripts/try_reviewed_query.py: the fixed category-revenue query was
+interrupted by the executor's limits during testing (cause not yet
+diagnosed). The Streamlit workflow executed approved queries successfully.
