@@ -180,3 +180,121 @@ def test_empty_question_shows_validation_error(monkeypatch):
     )
     execute.assert_not_called()
     summarize.assert_not_called()
+
+def test_unsupported_request_cannot_execute(monkeypatch):
+    app, generate, execute, summarize = make_app(monkeypatch)
+
+    generate.return_value = sql_generator.SQLProposal(
+        status="unsupported",
+        sql=None,
+        explanation=(
+            "Net business profit cannot be calculated because "
+            "complete business expenses are unavailable."
+        ),
+        assumptions=[],
+        limitations=["Complete business expenses are unavailable."],
+    )
+
+    generate_proposal(app)
+
+    assert not app.exception
+    assert app.session_state["ai_proposal"].status == "unsupported"
+    assert "execute_sql" not in [
+        button.key for button in app.button
+    ]
+    assert app.session_state["ai_result"] is None
+    execute.assert_not_called()
+    summarize.assert_not_called()
+
+
+def test_empty_result_does_not_offer_summary(monkeypatch):
+    app, _, execute, summarize = make_app(monkeypatch)
+
+    result = execution_result()
+    result["data"] = pd.DataFrame(
+        {"order_count": pd.Series(dtype="int64")}
+    )
+    result["returned_rows"] = 0
+    execute.return_value = result
+
+    execute_proposal(app)
+
+    assert not app.exception
+    assert app.session_state["ai_result"]["data"].empty
+    assert "generate_summary" not in [
+        button.key for button in app.button
+    ]
+    summarize.assert_not_called()
+
+
+def test_truncated_result_does_not_offer_summary(monkeypatch):
+    app, _, execute, summarize = make_app(monkeypatch)
+
+    result = execution_result()
+    result["truncated"] = True
+    execute.return_value = result
+
+    execute_proposal(app)
+
+    assert not app.exception
+    assert app.session_state["ai_result"]["truncated"] is True
+    assert "generate_summary" not in [
+        button.key for button in app.button
+    ]
+    summarize.assert_not_called()
+
+
+def test_all_missing_result_does_not_offer_summary(monkeypatch):
+    app, _, execute, summarize = make_app(monkeypatch)
+
+    result = execution_result()
+    result["data"] = pd.DataFrame({"order_count": [None]})
+    execute.return_value = result
+
+    execute_proposal(app)
+
+    assert not app.exception
+    assert app.session_state["ai_result"]["data"].isna().all().all()
+    assert "generate_summary" not in [
+        button.key for button in app.button
+    ]
+    summarize.assert_not_called()
+
+
+def test_execution_failure_leaves_no_result(monkeypatch):
+    app, _, execute, summarize = make_app(monkeypatch)
+
+    execute.side_effect = query_executor.QueryExecutionError(
+        "Query stopped: instruction budget reached."
+    )
+
+    execute_proposal(app)
+
+    assert not app.exception
+    assert app.session_state["ai_result"] is None
+    assert app.session_state["ai_summary"] is None
+    assert "generate_summary" not in [
+        button.key for button in app.button
+    ]
+    assert len(app.error) == 1
+    assert "instruction budget reached" in app.error[0].value
+    summarize.assert_not_called()
+
+
+def test_proposal_service_failure_executes_nothing(monkeypatch):
+    app, generate, execute, summarize = make_app(monkeypatch)
+
+    generate.side_effect = RuntimeError(
+        "Simulated proposal service failure."
+    )
+
+    generate_proposal(app)
+
+    assert not app.exception
+    assert app.session_state["ai_proposal"] is None
+    assert app.session_state["ai_result"] is None
+    assert app.session_state["ai_summary"] is None
+    assert len(app.error) == 1
+    assert "proposal service failed" in app.error[0].value.lower()
+    execute.assert_not_called()
+    summarize.assert_not_called()

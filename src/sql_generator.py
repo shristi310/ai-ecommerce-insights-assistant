@@ -1,3 +1,4 @@
+﻿import re
 from typing import Literal
 
 from google import genai
@@ -160,6 +161,41 @@ def _request_proposal(question, schema_text):
 
     return response.text
 
+def _refund_clarification(question):
+    """Require an explicit refund source for refund-related questions."""
+    normalized = question.casefold()
+
+    mentions_refund = re.search(
+        r"\brefund(?:s|ed|ing)?\b|\brefund_amount\b",
+        normalized,
+    )
+
+    if not mentions_refund:
+        return None
+
+    # These are explicit database-source references, not inferred intent.
+    mentions_payments = re.search(r"\bpayments\b", normalized)
+    mentions_returns = re.search(r"\breturns\b", normalized)
+
+    # A single explicitly named source may proceed to proposal generation.
+    if bool(mentions_payments) != bool(mentions_returns):
+        return None
+
+    return SQLProposal(
+        status="clarification_needed",
+        sql=None,
+        explanation=(
+            "Which refund measure should be used: "
+            "payments.refund_amount or returns.refund_amount? "
+            "These are separate measures and must not be added "
+            "together. Please name one source explicitly."
+        ),
+        assumptions=[],
+        limitations=[
+            "No SQL was generated or executed.",
+            "The intended refund source has not been resolved.",
+        ],
+    )
 
 def generate_sql_proposal(question):
     """Generate a structured proposal without executing its SQL."""
@@ -173,6 +209,10 @@ def generate_sql_proposal(question):
             f"Questions must not exceed {MAX_QUESTION_LENGTH} characters."
         )
 
+    clarification = _refund_clarification(cleaned_question)
+
+    if clarification is not None:
+        return clarification
     schema_text = schema_to_text(get_database_schema())
     response_text = _request_proposal(cleaned_question, schema_text)
 
