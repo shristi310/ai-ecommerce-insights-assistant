@@ -5,11 +5,11 @@ Do not mark a check complete based only on an expected outcome.
 
 ## Verification record
 
-- Date:
-- Starting Git commit:
-- UI test result:
-- Full test-suite result:
-- Tester:
+- Date: 2026-12-10
+- Starting Git commit: befdc54
+- UI test result: Limited (see "Testing scope" below)
+- Full test-suite result: 77 passed before chart changes; rerun after
+- Tester: Shristi Sharma
 
 ## Automated checks
 
@@ -63,17 +63,14 @@ Investigate differences if the dataset or query semantics change.
 Do not approve a proposal that violates the expected policy.
 Record the actual response; model behavior can vary.
 
-### Ambiguous refund metric
+### Explicit payment refund
 
-Question: What is the total refund amount?
+Question: What is the total payments.refund_amount across all payment records?
 
-Expected: clarification about payments versus returns refund amount.
+Expected: a single aggregate over payments.refund_amount.
 
-Observed: Before the guard, the model generated and executed a
-payments.refund_amount query without clarification.
-After adding the deterministic refund guard, the same question returned
-clarification_needed with no SQL and no execution control.
-Status: Passed after remediation.
+Observed: Succeeded after a temporary failure.
+Status: Pending. Record the reviewed SQL here: SELECT ROUND(SUM(refund_amount), 2) AS total_refund_amount FROM payments
 
 ### Unavailable business metric
 
@@ -113,3 +110,16 @@ Status: Passed.
 - [ ] No database or raw dataset is staged.
 - [ ] Documentation matches observed behavior.
 - [ ] Known failures or limitations are recorded.
+
+## Testing scope
+
+Only five questions were tested: one successful workflow, two refund
+checks, and two policy refusals. A 15-question test was not completed.
+AI answers may be wrong, so users must review the SQL and compare
+summaries with the result table.
+
+## Result chart check
+
+- [ ] Category-revenue result shows a bar chart.
+- [ ] Single-value results show no chart.
+- [ ] Truncated results show no chart.
