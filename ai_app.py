@@ -4,6 +4,7 @@ import streamlit as st
 
 from src import insight_generator, query_executor, sql_generator
 from src.sql_validator import SQLValidationError
+from src.visualizer import build_chart
 
 logger = logging.getLogger(__name__)
 
@@ -178,6 +179,15 @@ def main():
             use_container_width=True,
             hide_index=True,
         )
+
+        if not result["truncated"]:
+            figure = build_chart(result["data"])
+
+            if figure is not None:
+                st.plotly_chart(figure, use_container_width=True)
+                st.caption(
+                    "Chart is generated from the result table above."
+                )
 
         st.caption(
             f"Returned rows: {result['returned_rows']} | "
