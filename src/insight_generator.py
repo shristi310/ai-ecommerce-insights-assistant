@@ -1,5 +1,5 @@
-import sys
 import json
+import logging
 
 import httpx
 import pandas as pd
@@ -8,6 +8,7 @@ from google.genai import errors, types
 
 from src.config import require_gemini_settings
 
+logger = logging.getLogger(__name__)
 
 MAX_SUMMARY_PAYLOAD_BYTES = 30_000
 
@@ -53,17 +54,14 @@ def _request_summary(payload):
                 ),
             )
     except (errors.APIError, httpx.TransportError) as error:
-        if "--summary-diagnostic" in sys.argv:
-            print(
-                "\nSUMMARY DIAGNOSTIC\n"
-                f"Error type: {type(error).__name__}\n"
-                f"Error repr: {error!r}"
-            )
-
+        logger.error(
+            "Summary request failed: %s", type(error).__name__
+        )
         raise InsightGenerationError(
             "The query result is available, but the AI summary "
             "could not be generated. Retry the summary later."
         ) from error
+
     text = response.text
 
     if not text or not text.strip():

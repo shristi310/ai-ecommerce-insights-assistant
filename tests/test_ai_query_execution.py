@@ -174,13 +174,6 @@ def test_large_result_is_marked_truncated(sample_database):
     assert response["returned_rows"] == MAX_RESULT_ROWS
     assert response["truncated"] is True
 
-    def test_count_from_unapproved_table_is_rejected(sample_database):
-        with pytest.raises(SQLValidationError):
-             execute_read_only_query(
-                 "SELECT COUNT(*) AS note_count FROM private_notes",
-                 database_path=sample_database,
-        )
-
 
 def test_rejected_write_does_not_change_database(sample_database):
     with pytest.raises(SQLValidationError):
@@ -196,12 +189,15 @@ def test_rejected_write_does_not_change_database(sample_database):
 
     assert response["data"].iloc[0]["order_count"] == 3
 
+
 def test_count_from_unapproved_table_is_rejected(sample_database):
-        with pytest.raises(SQLValidationError):
-            execute_read_only_query(
-                "SELECT COUNT(*) AS note_count FROM private_notes",
-                 database_path=sample_database,
+    with pytest.raises(SQLValidationError):
+        execute_read_only_query(
+            "SELECT COUNT(*) AS note_count FROM private_notes",
+            database_path=sample_database,
         )
+
+
 def test_instruction_budget_interrupts_query(
     sample_database,
     monkeypatch,

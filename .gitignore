@@ -28,3 +28,5 @@ reports/phase_3/*.json
 
 # Generated analysis-ready data
 data/analysis_ready/
+
+Add-Content .gitignore "`npowerbi_export/"

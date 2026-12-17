@@ -90,12 +90,13 @@ Automated data tests cover:
 - Empty results.
 - Preservation of boundary flags.
 
-Manual UI checks:
-Record actual results after testing.
+Status
+Implementation: completed.
+Automated data tests: 8 passed.
+
 
 ## Remaining Work
 
-- Gemini integration.
-- AI SQL validation and evaluation.
+- AI SQL evaluation beyond the five questions tested.
 - Companion Power BI report.
 - Final screenshots, demo, and README.

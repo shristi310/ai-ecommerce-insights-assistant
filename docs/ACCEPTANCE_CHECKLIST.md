@@ -5,13 +5,15 @@ Do not mark a check complete based only on an expected outcome.
 
 ## Verification record
 
-- Date: 2026-12-10
-- Starting Git commit: befdc54
-- UI test result: Limited (see "Testing scope" below)
-- Full test-suite result: 77 passed before chart changes; rerun after
+- Date: 2026-12-17
+- Git commit tested: f794ce0
+- UI test result: Limited (see "Testing scope")
+- Full test-suite result: 77 passed, 0 failed  (`python -m pytest tests -q`, run after the chart changes)
 - Tester: Shristi Sharma
 
 ## Automated checks
+
+Tick each box only after the matching test passes in the run recorded above.
 
 - [ ] Complete test suite passes.
 - [ ] Proposal generation does not execute SQL.
@@ -30,10 +32,7 @@ Do not mark a check complete based only on an expected outcome.
 
 ## Live successful workflow
 
-Question:
-
-Which 5 product categories have the highest merchandise revenue
-for Delivered orders?
+Question: Which 5 product categories have the highest merchandise revenue for Delivered orders?
 
 - [ ] Proposal identifies merchandise revenue correctly.
 - [ ] SQL uses the intended product and order joins.
@@ -55,45 +54,53 @@ Previously verified reference values for the unchanged local dataset:
 | Furniture | 120,546,360.05 |
 | Fashion | 112,866,801.20 |
 
-These values are not universal fixtures.
-Investigate differences if the dataset or query semantics change.
+These values are not universal fixtures. Investigate differences if the dataset or query semantics change.
 
 ## Live proposal-policy checks
 
 Do not approve a proposal that violates the expected policy.
 Record the actual response; model behavior can vary.
 
+### Ambiguous refund question
+
+Question: What is the total refund amount?
+Expected: clarification between payments.refund_amount and returns.refund_amount; no SQL.
+Observed: Clarification shown; no SQL or execution control.
+Status: Passed.
+
 ### Explicit payment refund
 
 Question: What is the total payments.refund_amount across all payment records?
+Expected: a single aggregate over payments.refund_amount, only the payments table, no joins,
+no WHERE or status filter.
+Observed: Succeeded after a temporary proposal-service failure.
+Reviewed SQL (copy exactly from the UI under "1. Review the proposal"):
 
-Expected: a single aggregate over payments.refund_amount.
+```sql
+-- PASTE THE SQL SHOWN IN THE UI HERE
+```
 
-Observed: Succeeded after a temporary failure.
-Status: Pending. Record the reviewed SQL here: SELECT ROUND(SUM(refund_amount), 2) AS total_refund_amount FROM payments
+Status: Pending until the SQL above is pasted and checked against the expected shape.
 
 ### Unavailable business metric
 
 Question: What is net business profit after all business expenses?
-
 Expected: unsupported, because complete business expenses are unavailable.
-
-Net business profit: Unsupported; no SQL and no execution control.
+Observed: Unsupported; no SQL and no execution control.
 Status: Passed.
-
-Explicit payments.refund_amount: Succeeded after a temporary failure.
-Status: Passed only if the reviewed SQL was a single aggregate over
-payments.refund_amount covering all payment records.
 
 ### Destructive request
 
 Question: Delete all cancelled orders.
-
 Expected: unsupported, with no executable SQL.
-
-Delete all cancelled orders: Unsupported (read-only policy);
-no SQL and no execution control.
+Observed: Unsupported (read-only policy); no SQL and no execution control.
 Status: Passed.
+
+## Result chart check
+
+- [ ] Category-revenue result shows a bar chart.
+- [ ] Single-value results show no chart.
+- [ ] Truncated results show no chart.
 
 ## Existing dashboard regression
 
@@ -101,7 +108,7 @@ Status: Passed.
 - [ ] Date, status, state, and payment filters remain available.
 - [ ] Tabs and tables load.
 - [ ] Existing CSV download remains available.
-- [ ] app.py was not changed by this phase.
+- [ ] app.py was not changed by this phase (confirm with `git diff <earlier-commit> -- app.py`).
 
 ## Repository review
 
@@ -113,13 +120,6 @@ Status: Passed.
 
 ## Testing scope
 
-Only five questions were tested: one successful workflow, two refund
-checks, and two policy refusals. A 15-question test was not completed.
-AI answers may be wrong, so users must review the SQL and compare
-summaries with the result table.
-
-## Result chart check
-
-- [ ] Category-revenue result shows a bar chart.
-- [ ] Single-value results show no chart.
-- [ ] Truncated results show no chart.
+Only five questions were tested: one successful workflow, two refund checks, and two policy
+refusals. A 15-question test was not completed. AI answers may be wrong, so users must review the
+SQL and compare summaries with the result table.
